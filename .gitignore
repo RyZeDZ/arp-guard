@@ -1,0 +1,11 @@
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+*.log
+gui/build/bin/
+gui/frontend/node_modules/
+gui/frontend/dist/
+.idea/
+.vscode/
