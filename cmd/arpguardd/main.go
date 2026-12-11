@@ -4,12 +4,13 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"net"
+	"net/netip"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/RyZeDZ/arp-guard/internal/arp"
 	"github.com/gopacket/gopacket"
 	"github.com/gopacket/gopacket/layers"
 	"github.com/gopacket/gopacket/pcap"
@@ -53,26 +54,34 @@ func run() error {
 			if !ok {
 				return nil
 			}
-			printARP(pkt)
+			if ev, ok := toEvent(pkt); ok {
+				fmt.Println(ev)
+			}
 		}
 	}
 }
 
-func printARP(pkt gopacket.Packet) {
+func toEvent(pkt gopacket.Packet) (arp.Event, bool) {
 	a, ok := pkt.Layer(layers.LayerTypeARP).(*layers.ARP)
 	if !ok {
-		return
+		return arp.Event{}, false
 	}
-	ts := pkt.Metadata().Timestamp.Format("15:04:05.000")
-	switch a.Operation {
-	case layers.ARPRequest:
-		fmt.Printf("%s: REQUEST who-has %s tell %s (%s)\n", ts, net.IP(a.DstProtAddress), net.IP(a.SourceProtAddress), net.HardwareAddr(a.SourceHwAddress))
-	case layers.ARPReply:
-		fmt.Printf("%s: IP %s is at MAC %s (to %s)\n", ts, net.IP(a.SourceProtAddress), net.HardwareAddr(a.SourceHwAddress), net.IP(a.DstProtAddress))
-	default:
-		fmt.Printf("Unknown operation code: %d\n", a.Operation)
+	senderIP, ok := netip.AddrFromSlice(a.SourceProtAddress)
+	if !ok {
+		return arp.Event{}, false
 	}
-
+	targetIP, ok := netip.AddrFromSlice(a.DstProtAddress)
+	if !ok {
+		return arp.Event{}, false
+	}
+	return arp.Event{
+		Time:      pkt.Metadata().Timestamp,
+		Op:        arp.Op(a.Operation),
+		SenderMAC: a.SourceHwAddress,
+		SenderIP:  senderIP,
+		TargetMAC: a.DstHwAddress,
+		TargetIP:  targetIP,
+	}, true
 }
 
 func listDevices() error {
