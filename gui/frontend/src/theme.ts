@@ -8,7 +8,9 @@ function initialTheme(): Theme {
   try {
     const saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") return saved;
-  } catch {}
+  } catch {
+    // storage unavailable: fall back to the system setting
+  }
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
@@ -21,7 +23,9 @@ export function useTheme(): [Theme, () => void] {
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem(KEY, theme);
-    } catch {}
+    } catch {
+      // not persisted, still applied
+    }
   }, [theme]);
 
   return [theme, () => setTheme((t) => (t === "dark" ? "light" : "dark"))];

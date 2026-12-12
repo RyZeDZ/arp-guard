@@ -1,2 +1,2 @@
-export { wailsBackend as backend } from './wails'
-export type * from './types'
+export { wailsBackend as backend } from "./wails";
+export type * from "./types";

@@ -1,32 +1,5 @@
 import { useEffect, useState } from "react";
 
-const reduceMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-export function useNow(live: boolean, slowMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!live) {
-      setNow(Date.now());
-      return;
-    }
-    if (reduceMotion()) {
-      const id = window.setInterval(() => setNow(Date.now()), slowMs);
-      return () => window.clearInterval(id);
-    }
-    let raf = 0;
-    const loop = () => {
-      setNow(Date.now());
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [live, slowMs]);
-
-  return now;
-}
-
 export function useTicker(ms: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

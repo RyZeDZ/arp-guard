@@ -1,5 +1,5 @@
 import type { Pkt } from "../store";
-import { useNow } from "../useNow";
+import { useTicker } from "../useNow";
 
 const WINDOW_MS = 60_000;
 const W = 1200;
@@ -23,7 +23,7 @@ export function Scope({
   alerts,
   total,
 }: Props) {
-  const now = useNow(running);
+  const now = useTicker(running ? 80 : 1000);
   const from = now - WINDOW_MS;
   const x = (t: number) => ((t - from) / WINDOW_MS) * W;
 
@@ -78,22 +78,6 @@ export function Scope({
           role="img"
           aria-label={`${visible.length} ARP packets in the last 60 seconds`}
         >
-          <defs>
-            <filter
-              id="glow"
-              filterUnits="userSpaceOnUse"
-              x={-20}
-              y={-20}
-              width={W + 40}
-              height={H + 40}
-            >
-              <feGaussianBlur stdDeviation="3" result="b" />
-              <feMerge>
-                <feMergeNode in="b" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
           {[0.25, 0.5, 0.75].map((f) => (
             <line
               key={f}
@@ -118,24 +102,25 @@ export function Scope({
           {visible.map((p) => {
             const age = (now - p.t) / WINDOW_MS;
             const h = p.forged ? 128 : p.op === "REPLY" ? 72 : 36;
-            const opacity = Math.max(0.18, 1 - age * 0.85);
+            const px = x(p.t);
+            const cls = p.forged
+              ? "tick tick--forged"
+              : p.op === "REPLY"
+                ? "tick tick--rep"
+                : "tick";
             return (
-              <line
-                key={p.id}
-                x1={x(p.t)}
-                x2={x(p.t)}
-                y1={BASE}
-                y2={BASE - h}
-                className={
-                  p.forged
-                    ? "tick tick--forged"
-                    : p.op === "REPLY"
-                      ? "tick tick--rep"
-                      : "tick"
-                }
-                style={{ opacity }}
-                filter={p.forged || age < 0.04 ? "url(#glow)" : undefined}
-              />
+              <g key={p.id} style={{ opacity: Math.max(0.18, 1 - age * 0.85) }}>
+                {p.forged && (
+                  <line
+                    x1={px}
+                    x2={px}
+                    y1={BASE}
+                    y2={BASE - h}
+                    className="tick-halo"
+                  />
+                )}
+                <line x1={px} x2={px} y1={BASE} y2={BASE - h} className={cls} />
+              </g>
             );
           })}
         </svg>

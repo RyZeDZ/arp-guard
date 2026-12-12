@@ -39,7 +39,7 @@ export interface Snapshot {
   total: number;
 }
 
-const MAX_PACKETS = 1000;
+const MAX_PACKETS = 800;
 const UNSPECIFIED = "0.0.0.0";
 
 export function parseTime(s: string): number {

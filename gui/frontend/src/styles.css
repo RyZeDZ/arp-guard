@@ -603,6 +603,14 @@ select {
   stroke-width: 3;
 }
 
+.tick-halo {
+  stroke: var(--forged);
+  stroke-width: 9;
+  stroke-opacity: 0.22;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
 .screen__axis {
   position: absolute;
   left: 12px;
