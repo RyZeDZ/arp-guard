@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/RyZeDZ/arp-guard/internal/detect"
+	"github.com/RyZeDZ/arp-guard/internal/wire"
 )
 
 func TestWrite(t *testing.T) {
@@ -32,7 +33,7 @@ func TestWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got record
+	var got wire.Alert
 	if err := json.Unmarshal(data, &got); err != nil {
 		t.Fatal(err)
 	}

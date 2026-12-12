@@ -3,22 +3,11 @@ package alertlog
 import (
 	"encoding/json"
 	"fmt"
-	"net/netip"
 	"os"
-	"time"
 
 	"github.com/RyZeDZ/arp-guard/internal/detect"
+	"github.com/RyZeDZ/arp-guard/internal/wire"
 )
-
-type record struct {
-	Time     time.Time    `json:"time"`
-	Sig      string       `json:"sig"`
-	IP       netip.Addr   `json:"ip"`
-	MAC      string       `json:"mac"`
-	OldMAC   string       `json:"old_mac,omitempty"`
-	OtherIPs []netip.Addr `json:"other_ips,omitempty"`
-	Message  string       `json:"message"`
-}
 
 type Logger struct {
 	f   *os.File
@@ -34,15 +23,7 @@ func Open(path string) (*Logger, error) {
 }
 
 func (l *Logger) Write(a detect.Alert) error {
-	rec := record{
-		Time: a.Time,
-		Sig:  a.Sig,
-		IP:   a.IP, MAC: a.NewMAC.String(),
-		OldMAC:   a.OldMAC.String(),
-		OtherIPs: a.OtherIPs,
-		Message:  a.String(),
-	}
-	return l.enc.Encode(rec)
+	return l.enc.Encode(wire.FromAlert(a))
 }
 
 func (l *Logger) Close() error {
