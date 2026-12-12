@@ -9,3 +9,4 @@ gui/frontend/node_modules/
 gui/frontend/dist/
 .idea/
 .vscode/
+*.jsonl
