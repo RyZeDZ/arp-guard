@@ -47,9 +47,10 @@ func FromEvent(ev arp.Event) Event {
 
 func FromAlert(a detect.Alert) Alert {
 	alert := Alert{
-		Time: a.Time,
-		Sig:  a.Sig,
-		IP:   a.IP, MAC: a.NewMAC.String(),
+		Time:     a.Time,
+		Sig:      a.Sig,
+		IP:       a.IP,
+		MAC:      a.NewMAC.String(),
 		OldMAC:   a.OldMAC.String(),
 		OtherIPs: a.OtherIPs,
 		Message:  a.String(),
