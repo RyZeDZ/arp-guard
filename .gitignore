@@ -4,9 +4,10 @@
 *.test
 *.out
 *.log
+*.jsonl
+gui/bin
 gui/build/bin/
 gui/frontend/node_modules/
 gui/frontend/dist/
 .idea/
 .vscode/
-*.jsonl
