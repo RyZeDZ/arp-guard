@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/RyZeDZ/arp-guard/internal/capture"
+	"github.com/RyZeDZ/arp-guard/internal/detect"
 	"github.com/gopacket/gopacket/pcap"
 )
 
@@ -31,9 +32,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(os.Stderr, "listening on ", *iface)
+	fmt.Fprintln(os.Stderr, "listening on", *iface)
+	detector := detect.New()
 	for ev := range events {
 		fmt.Println(ev)
+		for _, alert := range detector.Handle(ev) {
+			fmt.Println("🚨 ALERT", alert)
+		}
 	}
 	fmt.Fprintln(os.Stderr, "stopped")
 	return nil
