@@ -533,35 +533,20 @@ select {
   height: 172px;
   margin: 6px 6px 4px;
   border-radius: 10px;
-  background:
-    radial-gradient(
-      120% 140% at 50% 0%,
-      var(--screen-top) 0%,
-      var(--screen) 60%
-    ),
-    var(--screen);
-  box-shadow:
-    inset 0 0 0 1px #000,
-    inset 0 2px 18px rgba(0, 0, 0, 0.6),
-    0 0 0 5px var(--bezel),
-    0 0 0 6px var(--bezel-edge),
-    0 10px 24px -12px rgba(10, 20, 25, 0.5);
+  background: var(--screen);
+  border: 1px solid #000;
+  outline: 5px solid var(--bezel);
   overflow: hidden;
-  transition: box-shadow 300ms var(--ease);
+  contain: strict;
 }
 
 .screen--hot {
-  box-shadow:
-    inset 0 0 0 1px #000,
-    inset 0 2px 18px rgba(0, 0, 0, 0.6),
-    inset 0 -40px 60px -30px rgba(210, 38, 59, 0.35),
-    0 0 0 5px var(--bezel),
-    0 0 0 6px var(--bezel-edge),
-    0 10px 24px -12px rgba(10, 20, 25, 0.5);
+  border-color: var(--alarm);
 }
 
 .screen svg {
   position: absolute;
+  will-change: transform;
   inset: 0 0 18px;
   width: 100%;
   height: calc(100% - 18px);
