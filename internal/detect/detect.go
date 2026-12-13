@@ -11,7 +11,12 @@ import (
 	"github.com/RyZeDZ/arp-guard/internal/arp"
 )
 
-const quietTimeout = 10 * time.Second
+const (
+	quietTimeout   = 10 * time.Second
+	replyGrace     = 5 * time.Second
+	burstWindow    = 10 * time.Second
+	burstThreshold = 4
+)
 
 type Alert struct {
 	Time     time.Time
@@ -30,15 +35,22 @@ func (a Alert) String() string {
 		return fmt.Sprintf("%s [%s] MAC %s now claims %s (already claimed %s)", a.Time.Format("15:04:05.000"), a.Sig, a.NewMAC, a.IP, a.OtherIPs)
 	case "RECOVERED":
 		return fmt.Sprintf("%s [%s] %s back to normal (no forged replies for %v)", a.Time.Format("15:04:05.000"), a.Sig, a.IP, quietTimeout)
+	case "S3":
+		return fmt.Sprintf("%s [%s] unsolicited reply: %s is-at %s (no request seen)", a.Time.Format("15:04:05.000"), a.Sig, a.IP, a.NewMAC)
+	case "S4":
+		return fmt.Sprintf("%s [%s] reply burst from %s (over %d replies in %v)", a.Time.Format("15:04:05.000"), a.Sig, a.NewMAC, burstThreshold, burstWindow)
 	default:
 		return fmt.Sprintf("Unknown signal %s", a.Sig)
 	}
 }
 
 type Detector struct {
-	known  map[netip.Addr]net.HardwareAddr
-	ipsOf  map[string]map[netip.Addr]bool
-	active map[netip.Addr]*incident
+	known    map[netip.Addr]net.HardwareAddr
+	ipsOf    map[string]map[netip.Addr]bool
+	active   map[netip.Addr]*incident
+	asked    map[netip.Addr]time.Time
+	replies  map[string][]time.Time
+	bursting map[string]bool
 }
 
 type incident struct {
@@ -49,9 +61,12 @@ type incident struct {
 
 func New() *Detector {
 	return &Detector{
-		known:  make(map[netip.Addr]net.HardwareAddr),
-		ipsOf:  make(map[string]map[netip.Addr]bool),
-		active: make(map[netip.Addr]*incident),
+		known:    make(map[netip.Addr]net.HardwareAddr),
+		ipsOf:    make(map[string]map[netip.Addr]bool),
+		active:   make(map[netip.Addr]*incident),
+		asked:    make(map[netip.Addr]time.Time),
+		replies:  make(map[string][]time.Time),
+		bursting: make(map[string]bool),
 	}
 }
 
@@ -59,11 +74,20 @@ func (d *Detector) Handle(ev arp.Event) []Alert {
 	if ev.SenderIP.IsUnspecified() {
 		return nil
 	}
+	if ev.Op == arp.Request {
+		d.asked[ev.TargetIP] = ev.Time
+	}
 	var alerts []Alert
 	if a, ok := d.checkS1(ev); ok {
 		alerts = append(alerts, a)
 	}
 	if a, ok := d.checkS2(ev); ok {
+		alerts = append(alerts, a)
+	}
+	if a, ok := d.checkS3(ev); ok {
+		alerts = append(alerts, a)
+	}
+	if a, ok := d.checkS4(ev); ok {
 		alerts = append(alerts, a)
 	}
 	return alerts
@@ -110,6 +134,46 @@ func (d *Detector) checkS2(ev arp.Event) (Alert, bool) {
 	}
 	slices.SortFunc(otherIPs, netip.Addr.Compare)
 	return Alert{Time: ev.Time, Sig: "S2", IP: ev.SenderIP, NewMAC: ev.SenderMAC, OtherIPs: otherIPs}, true
+}
+
+func (d *Detector) checkS3(ev arp.Event) (Alert, bool) {
+	if ev.Op != arp.Reply {
+		return Alert{}, false
+	}
+	if ev.SenderIP == ev.TargetIP {
+		return Alert{}, false
+	}
+	askedAt, ok := d.asked[ev.SenderIP]
+	if ok && ev.Time.Sub(askedAt) <= replyGrace {
+		return Alert{}, false
+	}
+	return Alert{Time: ev.Time, Sig: "S3", IP: ev.SenderIP, NewMAC: ev.SenderMAC}, true
+}
+
+func (d *Detector) checkS4(ev arp.Event) (Alert, bool) {
+	if ev.Op != arp.Reply {
+		return Alert{}, false
+	}
+	key := ev.SenderMAC.String()
+	cutoff := ev.Time.Add(-burstWindow)
+	kept := d.replies[key][:0]
+	for _, t := range d.replies[key] {
+		if t.After(cutoff) {
+			kept = append(kept, t)
+		}
+	}
+	kept = append(kept, ev.Time)
+	d.replies[key] = kept
+
+	if len(kept) > burstThreshold {
+		if d.bursting[key] {
+			return Alert{}, false
+		}
+		d.bursting[key] = true
+		return Alert{Time: ev.Time, Sig: "S4", IP: ev.SenderIP, NewMAC: ev.SenderMAC}, true
+	}
+	d.bursting[key] = false
+	return Alert{}, false
 }
 
 func (d *Detector) Tick(now time.Time) []Alert {
