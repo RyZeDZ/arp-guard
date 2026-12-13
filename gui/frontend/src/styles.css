@@ -93,6 +93,7 @@ body,
 #root {
   height: 100%;
   margin: 0;
+  overflow: auto;
 }
 
 body {
@@ -152,6 +153,7 @@ select {
   gap: 14px;
   padding: 0 20px 12px;
   min-width: 980px;
+  min-height: 720px;
 }
 
 .grid {
@@ -526,6 +528,16 @@ select {
 .lg--forged {
   height: 16px;
   background: var(--forged);
+}
+
+.alert__count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .screen {

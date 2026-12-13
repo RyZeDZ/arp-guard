@@ -26,8 +26,10 @@ export interface Incident {
 export interface AlertItem extends ArpAlert {
   id: number;
   t: number;
+  count: number;
+  firstT: number;
+  lastT: number;
 }
-
 export interface Snapshot {
   status: Status;
   packets: Pkt[];
@@ -166,7 +168,23 @@ class Store {
   addAlert(a: ArpAlert) {
     const t = parseTime(a.time);
     const mac = a.mac.toLowerCase();
-    this.alerts = [{ ...a, mac, id: this.nextId++, t }, ...this.alerts];
+    const recent = this.alerts.find(
+      (x) =>
+        x.sig === a.sig &&
+        x.ip === a.ip &&
+        x.mac === mac &&
+        t - x.lastT < 30_000,
+    );
+    if (recent) {
+      recent.count += 1;
+      recent.lastT = t;
+      this.alerts = [...this.alerts];
+    } else {
+      this.alerts = [
+        { ...a, mac, id: this.nextId++, t, count: 1, firstT: t, lastT: t },
+        ...this.alerts,
+      ];
+    }
 
     if (a.sig === "S1") {
       const trusted = (a.old_mac ?? "").toLowerCase();

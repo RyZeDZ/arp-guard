@@ -4,6 +4,8 @@ import { clock } from "../useNow";
 const KIND: Record<string, { label: string; cls: string }> = {
   S1: { label: "MAC changed", cls: "alert--alarm" },
   S2: { label: "One MAC, several IPs", cls: "alert--amber" },
+  S3: { label: "Unsolicited reply", cls: "alert--amber" },
+  S4: { label: "Reply flood", cls: "alert--amber" },
   RECOVERED: { label: "Back to normal", cls: "alert--safe" },
 };
 
@@ -24,6 +26,20 @@ function describe(a: AlertItem) {
           <span className="alert__was mono">
             already claimed {(a.other_ips ?? []).join(", ")}
           </span>
+        </>
+      );
+    case "S3":
+      return (
+        <>
+          <b className="mono">{a.ip}</b> sent a reply nobody asked for
+          <span className="alert__was mono">claims to be at {a.mac}</span>
+        </>
+      );
+    case "S4":
+      return (
+        <>
+          <b className="mono">{a.mac}</b> is flooding ARP replies
+          <span className="alert__was mono">many replies in a few seconds</span>
         </>
       );
     case "RECOVERED":
@@ -60,7 +76,8 @@ export function AlertFeed({ alerts }: { alerts: AlertItem[] }) {
                 {a.sig === "RECOVERED" ? "OK" : a.sig}
               </span>
               <span className="alert__kind">{k.label}</span>
-              <time className="mono">{clock(a.t, true)}</time>
+              {a.count > 1 && <span className="alert__count">×{a.count}</span>}
+              <time className="mono">{clock(a.lastT, true)}</time>
             </div>
             <p className="alert__body">{describe(a)}</p>
           </li>
