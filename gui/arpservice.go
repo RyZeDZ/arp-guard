@@ -82,6 +82,7 @@ func (s *ArpService) Start(iface string) error {
 		return err
 	}
 	cmd := exec.Command(helper, "-i", iface, "-json", "-log", logPath)
+	hideConsole(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return err
