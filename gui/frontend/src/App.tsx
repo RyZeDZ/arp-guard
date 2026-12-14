@@ -168,6 +168,7 @@ export default function App() {
                 incidents={snap.incidents}
                 platform={platform}
                 iface={activeIface}
+                selfIPs={selfIPs}
               />
             )}
           </div>

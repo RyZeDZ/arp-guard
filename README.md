@@ -31,7 +31,9 @@ It alerts **once per attack** (not once per packet), reports **“back to normal
 
 - **Live dashboard** — an oscilloscope-style ARP trace, a per-host binding table, and a streaming alert feed, in light or dark theme.
 - **Names the attacker** — cross-references the forged MAC against known hosts.
-- **Countermeasures built in** — ready-to-copy static-ARP commands for your OS, plus Dynamic ARP Inspection and HTTPS/VPN guidance.
+- **One-click protection** — pin an address to its real MAC as a static ARP entry from the app, after confirmation (Windows asks for administrator permission).
+- **Offline analysis** — replay a saved `.pcap` through the same detector: `arpguardd -pcap capture.pcap`.
+- **Countermeasures built in** — copy-ready commands for your OS, plus Dynamic ARP Inspection and HTTPS/VPN guidance.
 - **Evidence log** — every alert appended to `alerts.jsonl` (one JSON object per line).
 - **Cross-platform** — one codebase, Linux and Windows 10/11.
 
@@ -39,7 +41,7 @@ It alerts **once per attack** (not once per packet), reports **“back to normal
 
 Grab the latest build from the [**Releases**](../../releases) page:
 
-- **Windows 10/11** — download the installer, run it, and install [Npcap](https://npcap.com/) (required for packet capture).
+- **Windows 10/11** — download the installer, run it, and install [Npcap](https://npcap.com/) (required for packet capture; it can't be bundled for licensing reasons).
 - **Linux** — download the archive, then:
   ```bash
   tar xzf arp-guard-linux-amd64.tar.gz && cd arp-guard
@@ -67,7 +69,10 @@ Run the engine on its own to see raw detection in the terminal:
 
 ```bash
 sudo setcap cap_net_raw,cap_net_admin+eip bin/arpguardd   # once
-bin/arpguardd -i vboxnet0
+bin/arpguardd -i vboxnet0                                     # live
+bin/arpguardd -pcap testdata/dryrun_fake_ip.pcap              # replay a saved capture
+bin/arpguardd -pin 192.168.56.1 -mac 0a:00:27:00:00:00        # static ARP entry
+bin/arpguardd -unpin 192.168.56.1                             # remove it
 ```
 
 ## How it works

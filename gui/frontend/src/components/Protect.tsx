@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { backend } from "../backend";
 import type { Binding, Incident } from "../store";
 
 interface Props {
@@ -6,6 +7,21 @@ interface Props {
   incidents: Incident[];
   platform: string;
   iface?: string;
+  selfIPs: string[];
+}
+
+type PinState =
+  | { kind: "idle" }
+  | { kind: "confirm" }
+  | { kind: "working" }
+  | { kind: "done"; message: string }
+  | { kind: "error"; message: string };
+
+function errorText(err: unknown): string {
+  if (err && typeof err === "object" && "message" in err) {
+    return String((err as { message: unknown }).message);
+  }
+  return String(err);
 }
 
 function staticCommands(
@@ -17,15 +33,15 @@ function staticCommands(
   if (platform === "windows") {
     const dashed = mac.split(":").join("-");
     return {
-      add: `netsh interface ipv4 add neighbors "${iface}" ${ip} ${dashed}`,
-      undo: `netsh interface ipv4 delete neighbors "${iface}" ${ip}`,
-      note: "Run in an administrator terminal. Use the interface name shown by: netsh interface show interface",
+      add: `netsh interface ipv4 add neighbors "${iface}" ${ip} ${dashed} store=active`,
+      undo: `netsh interface ipv4 delete neighbors "${iface}" ${ip} store=active`,
+      note: "Run in an administrator terminal. List interface names with: netsh interface show interface",
     };
   }
   return {
     add: `sudo ip neigh replace ${ip} lladdr ${mac} nud permanent dev ${iface}`,
     undo: `sudo ip neigh del ${ip} dev ${iface}`,
-    note: "The entry stays until removed or until the next reboot.",
+    note: "The entry stays until it is removed or the computer restarts.",
   };
 }
 
@@ -55,19 +71,126 @@ function CopyLine({ label, text }: { label: string; text: string }) {
   );
 }
 
-export function Protect({ bindings, incidents, platform, iface }: Props) {
-  const candidates = bindings.filter(
-    (b) => b.trustedMac && b.trustedMac !== "00:00:00:00:00:00",
+function PinControl({
+  ip,
+  mac,
+  platform,
+}: {
+  ip: string;
+  mac: string;
+  platform: string;
+}) {
+  const [state, setState] = useState<PinState>({ kind: "idle" });
+  const busy = state.kind === "working";
+
+  const run = async (action: "pin" | "unpin") => {
+    setState({ kind: "working" });
+    try {
+      if (action === "pin") {
+        await backend.pin(ip, mac);
+        setState({
+          kind: "done",
+          message: `Pinned. This computer now ignores any reply claiming another MAC for ${ip}.`,
+        });
+      } else {
+        await backend.unpin(ip);
+        setState({
+          kind: "done",
+          message: `Pin removed. ${ip} is resolved normally again.`,
+        });
+      }
+    } catch (err) {
+      setState({ kind: "error", message: errorText(err) });
+    }
+  };
+
+  if (state.kind === "confirm") {
+    return (
+      <div
+        className="pin pin__confirm"
+        role="alertdialog"
+        aria-label="Confirm the static entry"
+      >
+        <p>
+          Pin <b className="mono">{ip}</b> to <b className="mono">{mac}</b>?
+          Replies claiming any other MAC for this address will be ignored.
+          {platform === "windows"
+            ? " Windows will ask for administrator permission."
+            : ""}
+        </p>
+        <div className="pin__actions">
+          <button className="btn btn--start btn--sm" onClick={() => run("pin")}>
+            Pin it
+          </button>
+          <button
+            className="btn btn--ghost btn--sm"
+            onClick={() => setState({ kind: "idle" })}
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pin">
+      <div className="pin__actions">
+        <button
+          className="btn btn--start btn--sm"
+          onClick={() => setState({ kind: "confirm" })}
+          disabled={busy}
+        >
+          {busy ? "Applying…" : "Pin this address"}
+        </button>
+        <button
+          className="btn btn--ghost btn--sm"
+          onClick={() => run("unpin")}
+          disabled={busy}
+        >
+          Remove pin
+        </button>
+      </div>
+      {state.kind === "done" && (
+        <p className="pin__status pin__status--ok" role="status">
+          {state.message}
+        </p>
+      )}
+      {state.kind === "error" && (
+        <p className="pin__status pin__status--err" role="alert">
+          {state.message}
+        </p>
+      )}
+    </div>
   );
-  const defaultIP = incidents[0]?.ip ?? candidates[0]?.ip ?? "";
-  const [chosen, setChosen] = useState<string>("");
+}
+
+export function Protect({
+  bindings,
+  incidents,
+  platform,
+  iface,
+  selfIPs,
+}: Props) {
+  const candidates = bindings.filter(
+    (b) =>
+      b.trustedMac &&
+      b.trustedMac !== "00:00:00:00:00:00" &&
+      !selfIPs.includes(b.ip),
+  );
+  const defaultIP =
+    incidents.find((i) => !selfIPs.includes(i.ip))?.ip ??
+    candidates[0]?.ip ??
+    "";
+  const [chosen, setChosen] = useState("");
   const ip =
     chosen && candidates.some((c) => c.ip === chosen) ? chosen : defaultIP;
   const target = candidates.find((c) => c.ip === ip);
   const trusted =
-    incidents.find((i) => i.ip === ip)?.trustedMac ?? target?.trustedMac ?? "";
+    incidents.find((i) => i.ip === ip)?.trustedMac || target?.trustedMac || "";
   const ifName = platform === "windows" ? "Ethernet" : (iface ?? "eth0");
-  const cmds = target ? staticCommands(platform, ifName, ip, trusted) : null;
+  const cmds =
+    target && trusted ? staticCommands(platform, ifName, ip, trusted) : null;
 
   return (
     <div className="protect">
@@ -100,8 +223,12 @@ export function Protect({ bindings, incidents, platform, iface }: Props) {
                 ))}
               </select>
             </label>
+            {target && trusted && (
+              <PinControl key={ip} ip={ip} mac={trusted} platform={platform} />
+            )}
             {cmds && (
               <>
+                <p className="measure__note">Or run it yourself:</p>
                 <CopyLine label="Apply" text={cmds.add} />
                 <CopyLine label="Undo" text={cmds.undo} />
                 <p className="measure__note">{cmds.note}</p>

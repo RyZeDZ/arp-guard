@@ -20,4 +20,6 @@ export const wailsBackend: Backend = {
   onEvent: (cb) => listen<ArpEvent>("arp:event", cb),
   onAlert: (cb) => listen<ArpAlert>("arp:alert", cb),
   onStatus: (cb) => listen<Status>("arp:status", cb),
+  pin: (ip, mac) => ArpService.Pin(ip, mac),
+  unpin: (ip) => ArpService.Unpin(ip),
 };

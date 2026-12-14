@@ -18,12 +18,12 @@ ARP-Guard watches the ARP traffic on your machine and raises a clear alert the m
 
 ## How it detects an attack
 
-| | Signature | What it catches |
-|---|-----------|-----------------|
-| **S1** | A known IP answers from a new MAC | The attacker claiming to be the gateway |
-| **S2** | One MAC answers for several IPs | The attacker impersonating a victim |
-| **S3** | A reply nobody requested | `arpspoof` spraying forged replies |
-| **S4** | A burst of replies from one source | An aggressive flooder |
+|        | Signature                          | What it catches                         |
+| ------ | ---------------------------------- | --------------------------------------- |
+| **S1** | A known IP answers from a new MAC  | The attacker claiming to be the gateway |
+| **S2** | One MAC answers for several IPs    | The attacker impersonating a victim     |
+| **S3** | A reply nobody requested           | `arpspoof` spraying forged replies      |
+| **S4** | A burst of replies from one source | An aggressive flooder                   |
 
 It alerts **once per attack** (not once per packet), reports **“back to normal”** when the attack stops, and stays **silent on normal traffic** — no false alarms.
 
@@ -39,7 +39,7 @@ It alerts **once per attack** (not once per packet), reports **“back to normal
 
 Grab the latest build from the [**Releases**](../../releases) page:
 
-- **Windows 10/11** — download the installer, run it, and install [Npcap](https://npcap.com/) (required for packet capture; it can't be bundled for licensing reasons).
+- **Windows 10/11** — download the installer, run it, and install [Npcap](https://npcap.com/) (required for packet capture).
 - **Linux** — download the archive, then:
   ```bash
   tar xzf arp-guard-linux-amd64.tar.gz && cd arp-guard
@@ -64,6 +64,7 @@ wails3 build            # produces bin/arpguard
 ```
 
 Run the engine on its own to see raw detection in the terminal:
+
 ```bash
 sudo setcap cap_net_raw,cap_net_admin+eip bin/arpguardd   # once
 bin/arpguardd -i vboxnet0
@@ -90,6 +91,7 @@ The privileged part is kept deliberately small: only `arpguardd` needs capture r
 ```bash
 go test ./... -v
 ```
+
 The detector is covered by table-driven tests for every signature, including recovery timing. The tool was validated against `arpspoof` on an isolated VirtualBox host-only network (T1–T4: quiet network, live attack, HTTP-vs-HTTPS interception, and recovery).
 
 ## Limitations

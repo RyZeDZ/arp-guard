@@ -186,3 +186,29 @@ func alertLogPath() (string, error) {
 	}
 	return filepath.Join(dir, "alerts.jsonl"), nil
 }
+
+func (s *ArpService) Pin(ip, mac string) error {
+	return runHelper("-pin", ip, "-mac", mac)
+}
+
+func (s *ArpService) Unpin(ip string) error {
+	return runHelper("-unpin", ip)
+}
+
+func runHelper(args ...string) error {
+	helper, err := findHelper()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(helper, args...)
+	hideConsole(cmd)
+	out, err := cmd.CombinedOutput()
+	if err == nil {
+		return nil
+	}
+	msg := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(out)), "arpguardd:"))
+	if msg == "" {
+		msg = err.Error()
+	}
+	return errors.New(msg)
+}

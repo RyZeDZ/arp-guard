@@ -13,6 +13,10 @@ export function Interfaces(): $CancellablePromise<$models.Iface[] | null> {
     return $Call.ByID(2087980488);
 }
 
+export function Pin(ip: string, mac: string): $CancellablePromise<void> {
+    return $Call.ByID(2274466647, ip, mac);
+}
+
 export function Platform(): $CancellablePromise<string> {
     return $Call.ByID(1374724403);
 }
@@ -23,4 +27,8 @@ export function Start(iface: string): $CancellablePromise<void> {
 
 export function Stop(): $CancellablePromise<void> {
     return $Call.ByID(93544672);
+}
+
+export function Unpin(ip: string): $CancellablePromise<void> {
+    return $Call.ByID(2626540146, ip);
 }

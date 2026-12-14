@@ -1184,3 +1184,39 @@ tbody tr.row--alarm:hover {
     transition: none !important;
   }
 }
+
+.pin {
+  margin-top: 12px;
+}
+
+.pin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pin__confirm {
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r);
+  background: var(--surface-2);
+}
+
+.pin__confirm p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.pin__status {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+}
+
+.pin__status--ok {
+  color: var(--safe-text);
+}
+
+.pin__status--err {
+  color: var(--alarm-text);
+}

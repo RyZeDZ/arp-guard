@@ -17,13 +17,24 @@ func Live(ctx context.Context, iface string) (<-chan arp.Event, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", iface, err)
 	}
+	return start(ctx, handle)
+}
+
+func File(ctx context.Context, path string) (<-chan arp.Event, error) {
+	handle, err := pcap.OpenOffline(path)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", path, err)
+	}
+	return start(ctx, handle)
+}
+
+func start(ctx context.Context, handle *pcap.Handle) (<-chan arp.Event, error) {
 	if err := handle.SetBPFFilter("arp"); err != nil {
 		handle.Close()
 		return nil, fmt.Errorf("set filter: %w", err)
 	}
 	out := make(chan arp.Event, 64)
 	packets := gopacket.NewPacketSource(handle, handle.LinkType()).Packets()
-
 	go func() {
 		defer close(out)
 		defer handle.Close()
@@ -35,17 +46,18 @@ func Live(ctx context.Context, iface string) (<-chan arp.Event, error) {
 				if !ok {
 					return
 				}
-				if ev, ok := decode(pkt); ok {
-					select {
-					case out <- ev:
-					case <-ctx.Done():
-						return
-					}
+				ev, ok := decode(pkt)
+				if !ok {
+					continue
+				}
+				select {
+				case out <- ev:
+				case <-ctx.Done():
+					return
 				}
 			}
 		}
 	}()
-
 	return out, nil
 }
 

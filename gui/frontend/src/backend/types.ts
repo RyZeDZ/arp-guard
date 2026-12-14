@@ -37,6 +37,8 @@ export interface Backend {
   platform(): Promise<string>;
   start(iface: string): Promise<void>;
   stop(): Promise<void>;
+  pin(ip: string, mac: string): Promise<void>;
+  unpin(ip: string): Promise<void>;
   onEvent(cb: (e: ArpEvent) => void): () => void;
   onAlert(cb: (a: ArpAlert) => void): () => void;
   onStatus(cb: (s: Status) => void): () => void;
